@@ -4,17 +4,25 @@ import (
 	"context"
 	"time"
 
-	"github.com/ticketon-hl/shared/models"
-	"github.com/ticketon-hl/shared/postgres"
-	"github.com/ticketon-hl/workers/booking/internal/config"
+	"github.com/hl-ticketon/common/connections"
+	"github.com/hl-ticketon/workers/booking/internal/config"
+)
+
+type SeatState string
+
+const (
+	SeatStateAvailable SeatState = "AVAILABLE"
+	SeatStateReserved  SeatState = "RESERVED"
+	SeatStateSold      SeatState = "SOLD"
+	SeatStateBlocked   SeatState = "BLOCKED"
 )
 
 type repository struct {
-	db  *postgres.Postgres
+	db  *connections.Postgres
 	cfg *config.Config
 }
 
-func NewBookingRepository(db *postgres.Postgres, cfg *config.Config) *repository {
+func NewBookingRepository(db *connections.Postgres, cfg *config.Config) *repository {
 	return &repository{
 		db:  db,
 		cfg: cfg,
@@ -29,7 +37,7 @@ func (r *repository) DeleteExpiredBookings(ctx context.Context, expiryTime time.
 	defer tx.Rollback(ctx)
 
 	sql := `
-		UPDATE event_seats
+		UPDATE event_session_seats
 		SET
 			state = $1
 		UNSET
@@ -38,7 +46,7 @@ func (r *repository) DeleteExpiredBookings(ctx context.Context, expiryTime time.
 			state = $2
 	`
 
-	if _, err := tx.Exec(ctx, sql, models.SeatStateAvailable, models.SeatStateReserved); err != nil {
+	if _, err := tx.Exec(ctx, sql, SeatStateAvailable, SeatStateReserved); err != nil {
 		return err
 	}
 

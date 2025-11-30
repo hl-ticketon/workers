@@ -8,12 +8,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ticketon-hl/shared/postgres"
-	"github.com/ticketon-hl/worker-utils/workers"
+	"github.com/hl-ticketon/common/connections"
+	"github.com/hl-ticketon/worker-utils/workers"
 
-	"github.com/ticketon-hl/workers/booking/internal/config"
-	"github.com/ticketon-hl/workers/booking/internal/repository"
-	"github.com/ticketon-hl/workers/booking/internal/service"
+	"github.com/hl-ticketon/workers/booking/internal/config"
+	"github.com/hl-ticketon/workers/booking/internal/repository"
+	"github.com/hl-ticketon/workers/booking/internal/service"
 )
 
 func main() {
@@ -22,7 +22,7 @@ func main() {
 	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug}))
 
 	ctx := context.Background()
-	db, err := postgres.NewClient(ctx, cfg.DB.URL, log)
+	db, err := connections.NewPostgresClient(ctx, cfg.DB.URL, log)
 	if err != nil {
 		log.Error("error occurred while preparing postgres database connection", slog.String("error", err.Error()))
 		os.Exit(1)
@@ -32,11 +32,6 @@ func main() {
 	workerManager := workers.NewWorkerManager(log)
 	workerManager.RegisterWorker(bookingWorker)
 	workerManager.StartAll(ctx)
-
-	if err != nil {
-		log.Error("error occurred while creating grpc server", slog.String("error", err.Error()))
-		os.Exit(1)
-	}
 
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)

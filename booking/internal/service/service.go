@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/ticketon-hl/workers/booking/internal/config"
+	"github.com/hl-ticketon/workers/booking/internal/config"
 )
 
 type BookingRepository interface {
